@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Alerts — NHI Sentinel{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Alerts</h1></div>
+<div class="filters">
+  <select id="sevFilter" onchange="load()">
+    <option value="">All Severities</option>
+    <option value="Critical">Critical</option>
+    <option value="High">High</option>
+    <option value="Medium">Medium</option>
+    <option value="Low">Low</option>
+  </select>
+  <select id="statusFilter" onchange="load()">
+    <option value="">All Statuses</option>
+    <option value="Open">Open</option>
+    <option value="Acknowledged">Acknowledged</option>
+    <option value="Resolved">Resolved</option>
+  </select>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>Time</th><th>NHI</th><th>Type</th><th>Severity</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="7" class="subtle">Loading...</td></tr></tbody>
+  </table>
+</div>
+<script>
+function badge(t) { return `<span class="badge ${t}">${t}</span>`; }
+async function load() {
+  const sev = document.getElementById('sevFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  const params = new URLSearchParams();
+  if (sev) params.set('severity', sev);
+  if (status) params.set('status', status);
+  const res = await fetch('/api/alerts?' + params.toString());
+  const rows = await res.json();
+  document.getElementById('rows').innerHTML = rows.length ? rows.map(a => `
+    <tr>
+      <td>${new Date(a.timestamp).toLocaleString()}</td><td>${a.nhi}</td><td>${a.type}</td><td>${badge(a.severity)}</td><td>${a.description}</td><td>${badge(a.status)}</td>
+      <td>
+        ${a.status === 'Open' ? `<button class="btn secondary" onclick="act(${a.id},'acknowledge')">Ack</button> <button class="btn secondary" onclick="act(${a.id},'resolve')">Resolve</button>` : (a.status === 'Acknowledged' ? `<button class="btn secondary" onclick="act(${a.id},'resolve')">Resolve</button>` : '—')}
+      </td>
+    </tr>`).join('') : '<tr><td colspan="7" class="subtle">No alerts</td></tr>';
+}
+async function act(id, action) {
+  await fetch(`/api/alerts/${id}/${action}`, { method: 'POST' });
+  load();
+}
+load();
+</script>
+{% endblock %}

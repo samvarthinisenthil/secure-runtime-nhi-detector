@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Runtime — NHI Sentinel{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Runtime Monitoring</h1>
+  <span id="modeBadge" class="mode-badge">Loading...</span>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>Timestamp</th><th>NHI</th><th>Event Type</th><th>Process</th><th>Resource</th><th>Action</th><th>Severity</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="7" class="subtle">Loading...</td></tr></tbody>
+  </table>
+</div>
+<script>
+function badge(t) { const m = {info:'Low', warning:'Medium', critical:'Critical'}; return `<span class="badge ${m[t]||'Low'}">${t}</span>`; }
+async function load() {
+  const res = await fetch('/api/runtime-events');
+  const d = await res.json();
+  document.getElementById('modeBadge').textContent = d.mode + ' MODE';
+  document.getElementById('modeBadge').classList.toggle('demo', d.mode === 'DEMO');
+  document.getElementById('rows').innerHTML = d.events.length ? d.events.map(e => `
+    <tr><td>${new Date(e.timestamp).toLocaleString()}</td><td>${e.nhi_name}</td><td>${e.event_type}</td><td>${e.process}</td><td>${e.resource}</td><td>${e.action}</td><td>${badge(e.severity)}</td></tr>
+  `).join('') : '<tr><td colspan="7" class="subtle">No runtime events yet</td></tr>';
+}
+load();
+setInterval(load, 10000);
+</script>
+{% endblock %}

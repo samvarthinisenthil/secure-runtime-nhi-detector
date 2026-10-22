@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login — NHI Sentinel</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <h2>NHI SENTINEL</h2>
+      <p class="subtle">Secure Runtime &amp; NHI Privilege Creep Detector</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}
+          <div class="flash {{ category }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="POST">
+        <label>Username</label>
+        <input type="text" name="username" required>
+        <label>Password</label>
+        <input type="password" name="password" required>
+        <button class="btn" style="width:100%" type="submit">Log In</button>
+      </form>
+      <p class="subtle" style="margin-top:14px;">No account? <a href="{{ url_for('auth.register') }}">Register</a></p>
+      <p class="subtle">Default demo login: admin / admin123</p>
+    </div>
+  </div>
+</body>
+</html>

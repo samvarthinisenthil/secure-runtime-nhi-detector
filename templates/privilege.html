@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Privilege Creep — NHI Sentinel{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Privilege Creep</h1></div>
+<div class="filters">
+  <select id="sevFilter" onchange="load()">
+    <option value="">All Severities</option>
+    <option value="Critical">Critical</option>
+    <option value="High">High</option>
+    <option value="Medium">Medium</option>
+    <option value="Low">Low</option>
+  </select>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>NHI</th><th>Total</th><th>Unused</th><th>Usage Ratio</th><th>Creep Score</th><th>Severity</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="6" class="subtle">Loading...</td></tr></tbody>
+  </table>
+</div>
+<p class="recommend">Recommendations: review unused permissions regularly, and reduce access using least-privilege principles. Permissions unused for 30+ days are flagged automatically.</p>
+<script>
+function badge(t) { return `<span class="badge ${t}">${t}</span>`; }
+async function load() {
+  const sev = document.getElementById('sevFilter').value;
+  const res = await fetch('/api/privilege-creep' + (sev ? `?severity=${sev}` : ''));
+  const rows = await res.json();
+  document.getElementById('rows').innerHTML = rows.length ? rows.map(r => `
+    <tr><td>${r.nhi}</td><td>${r.total_permissions}</td><td>${r.unused_permissions}</td><td>${(r.usage_ratio*100).toFixed(1)}%</td><td>${r.creep_score}</td><td>${badge(r.severity)}</td></tr>
+  `).join('') : '<tr><td colspan="6" class="subtle">No data yet</td></tr>';
+}
+load();
+</script>
+{% endblock %}

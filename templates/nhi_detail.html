@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ nhi.name }} — NHI Sentinel{% endblock %}
+{% block content %}
+<div class="topbar"><h1>{{ nhi.name }}</h1></div>
+<div id="detail" class="subtle">Loading...</div>
+<script>
+function badge(t) { return `<span class="badge ${t}">${t}</span>`; }
+async function load() {
+  const res = await fetch('/api/nhis/{{ nhi.id }}');
+  const d = await res.json();
+  document.getElementById('detail').innerHTML = `
+    <div class="grid grid-4">
+      <div class="card stat-card"><div class="label">Final Risk</div><div class="value">${badge(d.final_risk)}</div></div>
+      <div class="card stat-card"><div class="label">Final Score</div><div class="value">${d.final_score}</div></div>
+      <div class="card stat-card"><div class="label">Anomaly</div><div class="value">${badge(d.anomaly_status)}</div></div>
+      <div class="card stat-card"><div class="label">Creep Score</div><div class="value">${d.creep_score}</div></div>
+    </div>
+
+    <div class="section-title">Identity Information</div>
+    <div class="card">Type: ${d.nhi_type} &nbsp;|&nbsp; Source: ${d.source} &nbsp;|&nbsp; Status: ${d.status} &nbsp;|&nbsp; Last Seen: ${d.last_seen ? new Date(d.last_seen).toLocaleString() : '—'}</div>
+
+    <div class="section-title">Permissions (${d.permissions.length})</div>
+    <div class="card"><table><thead><tr><th>Permission</th><th>Source</th><th>Usage Count</th><th>Last Used</th></tr></thead>
+      <tbody>${d.permissions.map(p => `<tr><td>${p.name}</td><td>${p.source}</td><td>${p.usage_count}</td><td>${p.last_used ? new Date(p.last_used).toLocaleDateString() : 'Never'}</td></tr>`).join('') || '<tr><td colspan="4" class="subtle">No permissions recorded</td></tr>'}</tbody></table></div>
+
+    <div class="section-title">SLSA</div>
+    <div class="card">${d.slsa ? `Repository: ${d.slsa.repository} | Level: ${d.slsa.slsa_level} | ${badge(d.slsa.verification_status)}` : 'No SLSA record yet'}</div>
+
+    <div class="section-title">Runtime Events</div>
+    <div class="card"><table><thead><tr><th>Timestamp</th><th>Event</th><th>Process</th><th>Resource</th><th>Severity</th></tr></thead>
+      <tbody>${d.runtime_events.map(e => `<tr><td>${new Date(e.timestamp).toLocaleString()}</td><td>${e.event_type}</td><td>${e.process}</td><td>${e.resource}</td><td>${e.severity}</td></tr>`).join('') || '<tr><td colspan="5" class="subtle">No runtime events yet</td></tr>'}</tbody></table></div>
+
+    <div class="section-title">Alerts</div>
+    <div class="card"><table><thead><tr><th>Type</th><th>Severity</th><th>Status</th></tr></thead>
+      <tbody>${d.alerts.map(a => `<tr><td>${a.type}</td><td>${badge(a.severity)}</td><td>${badge(a.status)}</td></tr>`).join('') || '<tr><td colspan="3" class="subtle">No alerts</td></tr>'}</tbody></table></div>
+  `;
+}
+load();
+</script>
+{% endblock %}

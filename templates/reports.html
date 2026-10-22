@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Reports — NHI Sentinel{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Reports</h1></div>
+<div class="card">
+  <p class="subtle">Reports are generated live from current database data — inventory, risk distribution, anomalies, privilege creep, runtime events, SLSA status, alerts and recommendations.</p>
+  <a class="btn" href="/api/reports/pdf">Download PDF Report</a>
+  <a class="btn secondary" href="/api/reports/csv">Download CSV Export</a>
+</div>
+{% endblock %}
