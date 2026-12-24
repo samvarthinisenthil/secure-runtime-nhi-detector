@@ -71,18 +71,24 @@ def evaluate(config, nhi):
     # --- Runtime risk ---
     runtime_level, runtime_score = _runtime_risk_for(nhi.name)
 
-    # --- SLSA (only meaningful for CI/CD-sourced identities, but always computed) ---
-    slsa_record = slsa_engine.verify_for_nhi(nhi)
-    slsa_score = 20 if slsa_record.verification_status == "Verified" else 70
+    # --- Provenance evidence assessment ---
+    slsa_engine.verify_for_nhi(nhi)
+    slsa_status, slsa_reason = slsa_engine.evidence_status(nhi)
 
-    # --- Weighted combination ---
-    final_score = (
-        risk_result["risk_score"] * WEIGHTS["ai_risk"]
-        + anomaly_result["score"] * WEIGHTS["anomaly"]
-        + creep_result["creep_score"] * WEIGHTS["creep"]
-        + runtime_score * WEIGHTS["runtime"]
-        + slsa_score * WEIGHTS["slsa"]
-    )
+    # Live CI/CD identities without evidence retain a conservative risk signal.
+    # Synthetic and non-CI/CD cases have no applicable provenance evidence;
+    # omit that component and normalize the remaining weights.
+    component_scores = {
+        "ai_risk": risk_result["risk_score"],
+        "anomaly": anomaly_result["score"],
+        "creep": creep_result["creep_score"],
+        "runtime": runtime_score,
+    }
+    if slsa_status == "Unverified":
+        component_scores["slsa"] = 70.0
+
+    total_weight = sum(WEIGHTS[name] for name in component_scores)
+    final_score = sum(score * WEIGHTS[name] for name, score in component_scores.items()) / total_weight
     final_score = round(min(final_score, 100), 2)
 
     if final_score >= 70:
@@ -105,7 +111,8 @@ def evaluate(config, nhi):
         "usage_ratio": creep_result["usage_ratio"],
         "runtime_risk": runtime_level,
         "runtime_score": runtime_score,
-        "slsa_status": slsa_record.verification_status,
+        "slsa_status": slsa_status,
+        "slsa_reason": slsa_reason,
         "final_risk": final_risk,
         "final_score": final_score,
         "recommendations": creep_result["recommendations"],

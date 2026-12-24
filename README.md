@@ -1,8 +1,8 @@
 # NHI Sentinel — Secure Runtime & NHI Privilege Creep Detector
 
 Automated Flask-based platform for discovering Non-Human Identities (NHIs),
-scoring their risk with ML, detecting privilege creep, verifying SLSA supply
-chain provenance, correlating runtime activity, and raising alerts — all
+scoring their risk with ML, detecting privilege creep, assessing the availability
+of SLSA supply-chain evidence, correlating runtime activity, and raising alerts — all
 wired end-to-end with a live dashboard.
 
 ## Quick Start (Kali Linux / any Linux)
@@ -147,6 +147,26 @@ pytest tests/ -v
 MODE) → permission sync → runtime activity → ML risk prediction → anomaly
 detection → privilege creep scoring → combined final risk → alert
 generation → dashboard API reflecting the results.
+
+## Provenance evidence trust gate
+
+The CI/CD collector discovers repository and token metadata, not trusted build
+attestations. The SLSA view therefore distinguishes:
+
+| State | Meaning | Risk treatment |
+|---|---|---|
+| `Unverified` | A real CI/CD identity lacks a configured trusted attestation verifier | Conservative 70/100 provenance component and a review alert |
+| `Simulated` | Synthetic CI/CD demonstration identity | No provenance score or verification alert |
+| `NotApplicable` | Identity not discovered through CI/CD | No provenance score or verification alert |
+
+When the provenance signal is omitted, the other four component weights are
+normalized to sum to 1. A missing attestation is not evidence of a compromised
+artifact; it means trust has not been established. No SLSA level, commit digest,
+artifact hash or successful verification is fabricated. Re-run the analysis
+pipeline after upgrading an existing database to refresh old assessments and
+combined risk scores; manually review any historical alerts created by older code.
+A real cryptographic attestation verifier and trusted artifact source are future
+integrations. This lab does not claim a SLSA level or signed provenance.
 
 ## Retraining the ML models
 
