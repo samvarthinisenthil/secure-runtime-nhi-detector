@@ -60,6 +60,8 @@ class NHIIdentity(db.Model):
         self.metadata_json = json.dumps(d or {})
 
     def to_dict(self):
+        from modules.slsa.slsa_engine import get_status_for_nhi
+
         return {
             "id": self.id,
             "name": self.name,
@@ -75,7 +77,7 @@ class NHIIdentity(db.Model):
             "unused_permissions": self.unused_permissions,
             "usage_ratio": self.usage_ratio,
             "runtime_risk": self.runtime_risk,
-            "slsa_status": self.slsa_status,
+            "slsa_status": get_status_for_nhi(self),
             "final_risk": self.final_risk,
             "final_score": self.final_score,
             "last_seen": self.last_seen.isoformat() if self.last_seen else None,

@@ -1,20 +1,26 @@
 {% extends "base.html" %}
 {% block title %}SLSA — NHI Sentinel{% endblock %}
 {% block content %}
-<div class="topbar"><h1>SLSA Supply Chain Verification</h1></div>
+<div class="topbar"><h1>SLSA Provenance Evidence</h1></div>
+<p class="subtle">Inventory metadata is not verified provenance. This lab does not validate signed attestations.</p>
 <div class="card">
   <table>
-    <thead><tr><th>Repository</th><th>Commit</th><th>Artifact SHA256</th><th>SLSA Level</th><th>Verification</th><th>Risk</th><th>Last Verified</th></tr></thead>
+    <thead><tr><th>Repository</th><th>Commit</th><th>Artifact SHA256</th><th>SLSA Level</th><th>Verification</th><th>Risk</th><th>Last Assessed</th></tr></thead>
     <tbody id="rows"><tr><td colspan="7" class="subtle">Loading...</td></tr></tbody>
   </table>
 </div>
 <script>
-function badge(t) { return `<span class="badge ${t}">${t}</span>`; }
+function escapeText(value) {
+  const span = document.createElement('span');
+  span.textContent = value == null || value === '' ? '—' : String(value);
+  return span.innerHTML;
+}
+function badge(t) { return `<span class="badge">${escapeText(t)}</span>`; }
 async function load() {
   const res = await fetch('/api/slsa');
   const rows = await res.json();
   document.getElementById('rows').innerHTML = rows.length ? rows.map(r => `
-    <tr><td>${r.repository}</td><td>${r.commit_sha}</td><td style="font-size:11px">${r.artifact_sha256.slice(0,16)}...</td><td>${r.slsa_level}</td><td>${badge(r.verification_status)}</td><td>${badge(r.risk_level)}</td><td>${new Date(r.last_verification).toLocaleString()}</td></tr>
+    <tr><td>${escapeText(r.repository)}</td><td>${escapeText(r.commit_sha)}</td><td style="font-size:11px">${escapeText(r.artifact_sha256)}</td><td>${r.slsa_level || "—"}</td><td>${badge(r.verification_status)}<div class="subtle">${escapeText(r.evidence_reason)}</div></td><td>${badge(r.risk_level)}</td><td>${r.last_verification ? new Date(r.last_verification).toLocaleString() : "Not assessed"}</td></tr>
   `).join('') : '<tr><td colspan="7" class="subtle">No SLSA records yet</td></tr>';
 }
 load();

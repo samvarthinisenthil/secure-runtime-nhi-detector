@@ -15,8 +15,11 @@ def _raise_alert(nhi, alert_type, severity, description, reason):
     key = _dedup_key(nhi.id, alert_type)
     existing = Alert.query.filter_by(dedup_key=key, status="Open").first()
     if existing:
-        # Already an open alert for this exact condition — refresh timestamp only.
+        # Refresh the current evidence and wording as well as the timestamp.
         existing.timestamp = datetime.utcnow()
+        existing.severity = severity
+        existing.description = description
+        existing.reason = reason
         return existing
 
     alert = Alert(
@@ -98,8 +101,8 @@ def evaluate_and_alert(nhi, security_result):
                 nhi,
                 "slsa_verification_failed",
                 "Medium",
-                f"SLSA verification failed for {nhi.name}",
-                "Build/artifact did not meet minimum SLSA level",
+                f"Provenance evidence unavailable for {nhi.name}",
+                "No trusted artifact attestation was verified; review build provenance",
             )
         )
 

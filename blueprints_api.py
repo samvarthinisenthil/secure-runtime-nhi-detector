@@ -11,6 +11,7 @@ from db_models import (
     SLSARecord, Alert, CollectorStatus,
 )
 from modules import pipeline
+from modules.slsa import slsa_engine
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -121,18 +122,7 @@ def get_nhi(nhi_id):
         for e in RuntimeEvent.query.filter_by(nhi_name=nhi.name).order_by(RuntimeEvent.timestamp.desc()).limit(20)
     ]
     slsa = SLSARecord.query.filter_by(nhi_id=nhi.id).first()
-    data["slsa"] = (
-        {
-            "repository": slsa.repository,
-            "commit_sha": slsa.commit_sha,
-            "artifact_sha256": slsa.artifact_sha256,
-            "slsa_level": slsa.slsa_level,
-            "verification_status": slsa.verification_status,
-            "risk_level": slsa.risk_level,
-        }
-        if slsa
-        else None
-    )
+    data["slsa"] = slsa_engine.assessment_view(nhi, slsa)
     data["alerts"] = [
         {"id": a.id, "type": a.alert_type, "severity": a.severity, "status": a.status}
         for a in Alert.query.filter_by(nhi_id=nhi.id).order_by(Alert.timestamp.desc()).limit(10)
@@ -222,22 +212,10 @@ def runtime_events_view():
 @api_bp.route("/slsa")
 @login_required
 def slsa_view():
-    records = SLSARecord.query.all()
-    return jsonify(
-        [
-            {
-                "nhi_id": r.nhi_id,
-                "repository": r.repository,
-                "commit_sha": r.commit_sha,
-                "artifact_sha256": r.artifact_sha256,
-                "slsa_level": r.slsa_level,
-                "verification_status": r.verification_status,
-                "risk_level": r.risk_level,
-                "last_verification": r.last_verification.isoformat() if r.last_verification else None,
-            }
-            for r in records
-        ]
-    )
+    return jsonify([
+        slsa_engine.assessment_view(nhi, SLSARecord.query.filter_by(nhi_id=nhi.id).first())
+        for nhi in NHIIdentity.query.all()
+    ])
 
 
 @api_bp.route("/alerts")
@@ -327,7 +305,7 @@ def report_csv():
     for n in nhis:
         writer.writerow(
             [n.name, n.nhi_type, n.source, n.status, n.ai_risk, n.anomaly_status,
-             n.creep_score, n.unused_permissions, n.runtime_risk, n.slsa_status,
+             n.creep_score, n.unused_permissions, n.runtime_risk, slsa_engine.get_status_for_nhi(n),
              n.final_risk, n.final_score]
         )
     return Response(
